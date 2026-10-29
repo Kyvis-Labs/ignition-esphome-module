@@ -102,7 +102,10 @@ When encryption is not configured, the driver communicates in plaintext.
 
 ## Building
 
+To develop in a container, open the repository in VS Code and select **Dev Containers: Reopen in Container**. The container provides JDK 17, Maven, and Java editor extensions. Maven downloads the Ignition SDK and other dependencies from the repositories configured in `pom.xml`.
+
 ```bash
+mvn test
 mvn package
 ```
 
