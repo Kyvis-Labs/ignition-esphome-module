@@ -20,7 +20,7 @@
         <ignition-platform-version>8.3.4</ignition-platform-version>
         <ignition-sdk-version>${ignition-platform-version}</ignition-sdk-version>
         <module-name>ESP Home device driver</module-name>
-        <module-description>Connects to esphome devices over their http stream</module-description>
+        <module-description>OPC UA device driver for ESPHome devices over the Native API, with optional Noise encryption and write support.</module-description>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     </properties>

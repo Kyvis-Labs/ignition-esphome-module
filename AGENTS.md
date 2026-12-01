@@ -14,6 +14,17 @@ mvn test -pl esphome-device-gateway -Dtest=MessageFramerTest#roundTrip_simplePay
 
 Java 17+, Ignition SDK 8.3.4, JUnit 5. Tests are in `esphome-device-gateway/src/test/`.
 
+If the host has no JDK/Maven, run everything in the shared tooling image (`tools/Dockerfile`, also used by the devcontainer and CI):
+
+```powershell
+.\scripts\tools.ps1 test                                   # mvn test
+.\scripts\tools.ps1 build                                  # mvn package
+.\scripts\tools.ps1 test -pl esphome-device-gateway -Dtest=MessageFramerTest
+.\scripts\tools.ps1 lint                                   # actionlint + shellcheck
+```
+
+Module signing (keys, local signing, signed releases) is documented in `docs/module-signing.md`. Never mount or copy the private key folder into the devcontainer or the repo.
+
 ## Architecture
 
 This is an Ignition module that provides an OPC UA device driver for ESPHome devices via the Native API protocol. The driver discovers entities from the device and exposes them as hierarchical OPC UA tags (`state/<domain>/<entity>/<property>`).

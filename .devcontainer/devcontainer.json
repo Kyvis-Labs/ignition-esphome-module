@@ -1,12 +1,11 @@
 {
   "name": "ESPHome Device Driver",
-  "image": "mcr.microsoft.com/devcontainers/java:3-17-bookworm",
-  "features": {
-    "ghcr.io/devcontainers/features/java:1": {
-      "version": "none",
-      "installMaven": true,
-      "installGradle": false
-    }
+  // Same tooling image as scripts/tools.ps1 and the release workflow (JDK 17, Maven, OpenSSL,
+  // actionlint, IA module-signer). Never add a mount of the signing key folder here.
+  "build": {
+    "dockerfile": "../tools/Dockerfile",
+    "context": "../tools",
+    "target": "tools"
   },
   "customizations": {
     "vscode": {
@@ -15,5 +14,6 @@
       ]
     }
   },
-  "remoteUser": "vscode"
+  // Non-root user that ships with the Ubuntu 24.04 base image.
+  "remoteUser": "ubuntu"
 }

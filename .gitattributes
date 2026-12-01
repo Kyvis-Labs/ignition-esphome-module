@@ -1,1 +1,4 @@
 * text=auto eol=lf
+*.ps1 text eol=crlf
+*.p7b binary
+*.modl binary

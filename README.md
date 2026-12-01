@@ -61,6 +61,10 @@ An Ignition 8.3 module that provides a device driver for communicating with [ESP
     Status           (String)
     Host             (String)
     Connection Count (Integer)
+    Disconnect Count (Integer)
+    Error Count      (Integer)
+    Last Error       (String)
+    Entity Count     (Integer)
     Received Messages (Long)
     Last Message Size (Integer)
     Sent Messages     (Long)
@@ -73,7 +77,7 @@ An Ignition 8.3 module that provides a device driver for communicating with [ESP
 
 1. Install the module on your Ignition 8.3 gateway
 2. Navigate to **Connections > Devices > Connections**
-3. Create a new **ESPHome Device (Native API)** device
+3. Create a new **ESPHome Driver** device
 4. Set the **Host** to your ESPHome device's IP address (e.g., `192.168.1.100`)
 5. Set the **Port** (default: `6053`)
 6. Optionally set the **Encryption Key** if the device has API encryption enabled
@@ -102,11 +106,19 @@ When encryption is not configured, the driver communicates in plaintext.
 
 ## Building
 
-To develop in a container, open the repository in VS Code and select **Dev Containers: Reopen in Container**. The container provides JDK 17, Maven, and Java editor extensions. Maven downloads the Ignition SDK and other dependencies from the repositories configured in `pom.xml`.
+All tooling (JDK 17, Maven, OpenSSL, actionlint, the module signer) lives in one Docker image built from [`tools/Dockerfile`](tools/Dockerfile). Only Docker is needed on the host.
 
-```bash
-mvn test
-mvn package
+From the repository root, without VS Code:
+
+```powershell
+.\scripts\tools.ps1 test     # mvn test in the tooling container
+.\scripts\tools.ps1 build    # mvn package: tests + unsigned .modl
 ```
 
+On Linux or macOS use `scripts/tools.sh` with the same commands. Alternatively, open the repository in VS Code and select **Dev Containers: Reopen in Container**; the devcontainer uses the same image, and `mvn test` / `mvn package` work as usual. Maven downloads the Ignition SDK and other dependencies from the repositories configured in `pom.xml`. Behind a TLS-inspecting proxy, see [tools/certs/README.md](tools/certs/README.md).
+
 The built module `.modl` file will be located in `esphome-device-build/target/`.
+
+### Module signing
+
+Releases are signed with a self-signed `CN=lokomoti` certificate once signing is enabled; until then they carry the unsigned module. The certificate fingerprint is in [`signing/`](signing/) and in each release's notes. See [docs/module-signing.md](docs/module-signing.md) for creating the key, signing locally, and enabling signed releases.

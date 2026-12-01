@@ -29,5 +29,18 @@ esphome-device-build/modulesigner/
 
 # Development resources
 Dockerfile
+!tools/Dockerfile
 docker-compose.yml
 ignition/
+
+# Signing keys must never be committed (public certs live in signing/ as .crt/.p7b/.sha256)
+*.jks
+*.p12
+*.pfx
+*.keystore
+*.pem
+*.key
+
+# Local-only extra CA certificates for the tooling image (see tools/certs/README.md)
+tools/certs/*
+!tools/certs/README.md

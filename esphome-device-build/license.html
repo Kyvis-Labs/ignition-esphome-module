@@ -2,11 +2,52 @@
 <html>
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-    <title>Module License</title>
+    <title>ESPHome Device Driver - Terms of Use</title>
 </head>
 <body>
-<h1>Example License</h1>
+<h1>ESPHome Device Driver - Terms of Use</h1>
 
-<p>This is the license for the Example Tag Driver. You must agree to it.</p>
+<p>Please read these terms before installing. By installing or using this module, you accept them.</p>
+
+<h2>About this module</h2>
+<p>The ESPHome Device Driver is a community-maintained module for Ignition 8.3. It connects to
+<a href="https://esphome.io">ESPHome</a> devices over the ESPHome Native API and exposes their entities as
+OPC UA tags. Some tags can be written to, which sends commands to the device (for example switching a relay
+or changing a setpoint).</p>
+<p>The original module was written by Kyvis Labs. This version is maintained by lokomoti. Source code and
+releases: <a href="https://github.com/lokomoti/ignition-esphome-module">github.com/lokomoti/ignition-esphome-module</a>.</p>
+
+<h2>Copyright</h2>
+<p>Copyright in the original code belongs to Kyvis Labs, and copyright in later changes belongs to lokomoti.
+No open-source license has been published for the source code yet. These terms do not transfer any
+ownership rights.</p>
+
+<h2>No warranty</h2>
+<p>THIS MODULE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL
+THE AUTHORS OR CONTRIBUTORS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE MODULE OR ITS USE.</p>
+
+<h2>Use at your own risk</h2>
+<ul>
+    <li>This module is not designed or certified for safety functions, life-safety systems, or any use where a
+        failure could cause injury, death, environmental harm or significant property damage. Do not use it
+        that way.</li>
+    <li>Writing to a tag can operate real equipment. Before using it in production, test it against your own
+        devices and secure your gateway's tag write permissions.</li>
+    <li>ESPHome devices and their API can change between firmware versions. Check compatibility before you
+        upgrade ESPHome or this module.</li>
+</ul>
+
+<h2>Not affiliated</h2>
+<p>This is an independent project. Inductive Automation, ESPHome and the Open Home Foundation do not
+endorse, support or have any other affiliation with it. Ignition is a trademark of Inductive Automation.
+ESPHome is a trademark of its owner. Other names and trademarks belong to their respective owners.</p>
+
+<h2>Module signature</h2>
+<p>Official releases are signed with a self-signed certificate, <code>CN=lokomoti</code>, which no certificate
+authority has verified. Before accepting the certificate on your gateway, compare its SHA-256 fingerprint
+with the one published in the repository (<code>signing/lokomoti-signing.sha256</code>) and in the release notes.
+If they do not match, do not install the module.</p>
 </body>
 </html>

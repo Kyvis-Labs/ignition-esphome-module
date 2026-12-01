@@ -1,44 +1,196 @@
 name: Release MODL
+
+# Builds and tests the module in the shared tooling image (tools/Dockerfile) and publishes a GitHub
+# release for version tags.
+#
+# Signing is switched on by the repository variable MODULE_SIGNING=enabled. Until then the release
+# carries the unsigned module, as before. Once enabled, the release job runs in the protected
+# "module-signing" environment, signs and verifies the module, and publishes only the signed file;
+# any missing secret or failed check stops the release. See docs/module-signing.md.
+
 on:
   push:
     tags:
       - "[0-9]*.[0-9]*.[0-9]*"
+
 permissions:
-  contents: write
+  contents: read
+
+env:
+  TOOLS_IMAGE: lokomoti/esphome-tools:ci
+  UNSIGNED_MODL: esphome-device-build/target/ESP-Home-device-driver-unsigned.modl
+  SIGNED_MODL: esphome-device-build/target/ESP-Home-device-driver-signed.modl
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          java-version: "17"
-          distribution: "temurin"
-          cache: maven
-      - name: Use tag as module version
-        id: version
-        shell: bash
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build tooling image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: tools
+          target: tools
+          tags: ${{ env.TOOLS_IMAGE }}
+          load: true
+          cache-from: type=gha,scope=tools
+          cache-to: type=gha,mode=max,scope=tools
+
+      - name: Cache Maven repository
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-
+
+      - name: Lint workflows and scripts
+        run: |
+          docker run --rm --network none -v "$PWD:/work" -w /work "$TOOLS_IMAGE" \
+            bash -c 'actionlint && shellcheck tools/bin/*.sh scripts/*.sh'
+
+      - name: Build and test MODL
         env:
           TAG_NAME: ${{ github.ref_name }}
         run: |
-          echo "value=$TAG_NAME" >> "$GITHUB_OUTPUT"
-      - name: Build MODL
-        run: mvn -B -ntp -Drevision=${{ steps.version.outputs.value }} package
-      - name: Verify artifact exists
-        shell: bash
+          mkdir -p ~/.m2
+          docker run --rm -v "$PWD:/work" -v "$HOME/.m2:/root/.m2" -w /work "$TOOLS_IMAGE" \
+            mvn -B -ntp "-Drevision=$TAG_NAME" package
+
+      - name: Verify unsigned artifact exists
         run: |
-          shopt -s nullglob
-          files=(esphome-device-build/target/*.modl)
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "No .modl artifact found in esphome-device-build/target/"
-            exit 1
-          fi
-          echo "Found artifacts: ${files[*]}"
+          test -f "$UNSIGNED_MODL" || { echo "Missing $UNSIGNED_MODL"; exit 1; }
+          sha256sum "$UNSIGNED_MODL"
+
+      - name: Upload unsigned MODL
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-modl
+          path: ${{ env.UNSIGNED_MODL }}
+          if-no-files-found: error
+          retention-days: 7
+
+  release-unsigned:
+    if: vars.MODULE_SIGNING != 'enabled'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download unsigned MODL
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-modl
+          path: esphome-device-build/target
+
+      - name: Release notes
+        run: |
+          {
+            echo "**This module is unsigned.** Ignition only installs it on gateways in developer mode."
+            echo
+            echo "SHA-256 \`ESP-Home-device-driver-unsigned.modl\`: \`$(sha256sum "$UNSIGNED_MODL" | cut -d' ' -f1)\`"
+          } > "$RUNNER_TEMP/notes.md"
+
       - name: Create GitHub Release and upload MODL
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ github.ref_name }}
+          body_path: ${{ runner.temp }}/notes.md
           generate_release_notes: true
-          files: esphome-device-build/target/*.modl
+          fail_on_unmatched_files: true
+          files: ${{ env.UNSIGNED_MODL }}
+
+  release-signed:
+    if: vars.MODULE_SIGNING == 'enabled'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: module-signing
+    permissions:
+      contents: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Build the tooling (including the pinned module signer) before any secret is touched.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build tooling image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: tools
+          target: tools
+          tags: ${{ env.TOOLS_IMAGE }}
+          load: true
+          cache-from: type=gha,scope=tools
+
+      - name: Download unsigned MODL
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-modl
+          path: esphome-device-build/target
+
+      - name: Check signing inputs
+        env:
+          KEYSTORE_B64: ${{ secrets.IGNITION_SIGNING_KEYSTORE_B64 }}
+          SIGNING_PASSWORD: ${{ secrets.IGNITION_SIGNING_PASSWORD }}
+        run: |
+          missing=0
+          [ -n "$KEYSTORE_B64" ] || { echo "::error::Secret IGNITION_SIGNING_KEYSTORE_B64 is not set"; missing=1; }
+          [ -n "$SIGNING_PASSWORD" ] || { echo "::error::Secret IGNITION_SIGNING_PASSWORD is not set"; missing=1; }
+          for f in signing/lokomoti-signing.p7b signing/lokomoti-signing.sha256; do
+            [ -f "$f" ] || { echo "::error::$f is not committed"; missing=1; }
+          done
+          exit "$missing"
+
+      - name: Write keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.IGNITION_SIGNING_KEYSTORE_B64 }}
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/keys/lokomoti-signing.p12"
+
+      - name: Sign and verify MODL
+        env:
+          SIGNING_PASSWORD: ${{ secrets.IGNITION_SIGNING_PASSWORD }}
+        run: |
+          docker run --rm --network none -e SIGNING_PASSWORD \
+            -v "$PWD:/work" -v "$RUNNER_TEMP/keys:/keys:ro" -w /work "$TOOLS_IMAGE" \
+            sign-module.sh
+
+      - name: Remove keystore
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
+
+      - name: Tamper test
+        run: |
+          docker run --rm --network none -v "$PWD:/work" -w /work "$TOOLS_IMAGE" \
+            tamper-test.sh "$SIGNED_MODL"
+
+      - name: Release notes
+        run: |
+          {
+            echo "Signed with the self-signed \`CN=lokomoti\` certificate. Check its fingerprint before trusting it on a gateway:"
+            echo
+            echo "Certificate SHA-256: \`$(tr -d '[:space:]' < signing/lokomoti-signing.sha256)\`"
+            echo
+            echo "SHA-256 \`ESP-Home-device-driver-signed.modl\`: \`$(sha256sum "$SIGNED_MODL" | cut -d' ' -f1)\`"
+          } > "$RUNNER_TEMP/notes.md"
+
+      - name: Create GitHub Release and upload signed MODL
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: ${{ github.ref_name }}
+          body_path: ${{ runner.temp }}/notes.md
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: ${{ env.SIGNED_MODL }}
