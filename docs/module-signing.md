@@ -90,12 +90,11 @@ The signer only accepts passwords as command-line arguments. They are visible on
 
 ### Gateway check
 
-Before the first signed release, install the signed module on a disposable Ignition 8.3 gateway that is **not** in developer mode:
+To check a signed build end to end, install it on a disposable Ignition 8.3 gateway that is **not** in developer mode:
 
-1. Install the module, review the certificate prompt, compare its fingerprint with `signing/lokomoti-signing.sha256`, and accept it.
+1. Install the module, compare the fingerprint in the certificate prompt with `signing/lokomoti-signing.sha256`, and accept it.
 2. Confirm the module loads and devices can be created.
 3. Install a tampered copy (for example one modified as in `tamper-test.sh`) and confirm the gateway rejects it.
-4. Add the prompts and any warnings to this document for users.
 
 Never enable developer mode on production gateways.
 
@@ -111,7 +110,7 @@ All third-party actions are pinned to commit SHAs.
 
 ### Enable signing in CI
 
-Do this after the identity exists, the public files are committed, and the gateway check passed.
+Do this after the identity exists and the public files are committed. Run the gateway check first.
 
 1. In **Settings → Environments**, create `module-signing`. Limit its deployment branches and tags to the release tag pattern, and add required reviewers if your plan supports them.
 2. Add two environment secrets:
