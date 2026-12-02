@@ -150,4 +150,52 @@ class EntityMessageParserTest {
         assertEquals("sensor", result.get("domain"));
         assertEquals(23.5, (double) result.get("value"), 0.001);
     }
+    // ---- object_id derivation (empty object_id from ESPHome API 1.14+) ----
+
+    @Test
+    void computeObjectId_matchesLegacyEsphome() {
+        assertEquals("wifi_signal", EntityMessageParser.computeObjectId("WiFi signal"));
+        assertEquals("radon_long-term", EntityMessageParser.computeObjectId("Radon long-term"));
+        assertEquals("person_detected", EntityMessageParser.computeObjectId("Person detected"));
+        assertEquals("co2", EntityMessageParser.computeObjectId("CO2"));
+        assertEquals("temp__c_", EntityMessageParser.computeObjectId("Temp (C)"));
+        // non-ASCII code points become a single '_' each (Python regex works per code point)
+        assertEquals("temperature__", EntityMessageParser.computeObjectId("Temperature \u00b0"));
+        assertEquals("caf_", EntityMessageParser.computeObjectId("Caf\u00e9"));
+        assertEquals("", EntityMessageParser.computeObjectId(""));
+    }
+
+    private static byte[] sensorListEntity(String objectId, int key, String name) {
+        var w = new ProtobufWriter();
+        if (objectId != null) {
+            w.writeStringField(1, objectId);
+        }
+        w.writeFixed32Field(2, key);
+        w.writeStringField(3, name);
+        return w.toByteArray();
+    }
+
+    @Test
+    void parseListEntities_emptyObjectId_derivedFromName() {
+        var a = EntityMessageParser.parseListEntities(
+                MessageTypes.LIST_ENTITIES_SENSOR_RESPONSE, sensorListEntity("", 1, "WiFi signal"));
+        var b = EntityMessageParser.parseListEntities(
+                MessageTypes.LIST_ENTITIES_SENSOR_RESPONSE, sensorListEntity(null, 2, "Radon long-term"));
+        assertEquals("sensor-wifi_signal", a.get("id"));
+        assertEquals("sensor-radon_long-term", b.get("id"));
+    }
+
+    @Test
+    void parseListEntities_nonEmptyObjectId_kept() {
+        var r = EntityMessageParser.parseListEntities(
+                MessageTypes.LIST_ENTITIES_SENSOR_RESPONSE, sensorListEntity("custom_id", 1, "WiFi signal"));
+        assertEquals("sensor-custom_id", r.get("id"));
+    }
+
+    @Test
+    void parseListEntities_emptyName_usesFallback() {
+        var r = EntityMessageParser.parseListEntities(
+                MessageTypes.LIST_ENTITIES_SENSOR_RESPONSE, sensorListEntity("", 1, ""), "Air Monitor");
+        assertEquals("sensor-air_monitor", r.get("id"));
+    }
 }

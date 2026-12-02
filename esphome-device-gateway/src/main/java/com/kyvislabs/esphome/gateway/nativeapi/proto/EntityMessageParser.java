@@ -3,10 +3,19 @@ package com.kyvislabs.esphome.gateway.nativeapi.proto;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 
 public class EntityMessageParser {
 
     public static HashMap<String, Object> parseListEntities(int messageType, byte[] payload) {
+        return parseListEntities(messageType, payload, "");
+    }
+
+    /**
+     * @param fallbackName name used to derive the object_id when the entity has no name of its own
+     *                     (legacy ESPHome used the device friendly_name, else the device name)
+     */
+    public static HashMap<String, Object> parseListEntities(int messageType, byte[] payload, String fallbackName) {
         String domain = MessageTypes.domainForListEntities(messageType);
         if (domain == null) {
             return null;
@@ -80,6 +89,12 @@ public class EntityMessageParser {
             }
         }
 
+        // ESPHome 2025.x+ firmware (API 1.14+) sends object_id empty; derive it from the name
+        // the same way older firmware did so IDs and tag paths stay stable.
+        if (objectId == null || objectId.isEmpty()) {
+            objectId = computeObjectId(name.isEmpty() ? (fallbackName == null ? "" : fallbackName) : name);
+        }
+
         // Build final entity ID: domain-object_id
         String entityId = domain + "-" + objectId;
         result.put("id", entityId);
@@ -106,6 +121,22 @@ public class EntityMessageParser {
         }
 
         return result;
+    }
+
+    /**
+     * Derives an ESPHome object_id from an entity name, matching legacy ESPHome codegen
+     * ({@code esphome/helpers.py} {@code sanitize(snake_case(name))}): spaces become '_',
+     * the string is lowercased, then every code point outside [a-zA-Z0-9_-] becomes '_'.
+     */
+    public static String computeObjectId(String name) {
+        String snake = name.replace(' ', '_').toLowerCase(Locale.ROOT);
+        var out = new StringBuilder(snake.length());
+        snake.codePoints().forEach(c -> {
+            boolean allowed = c == '-' || c == '_'
+                    || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+            out.append(allowed ? (char) c : '_');
+        });
+        return out.toString();
     }
 
     public static HashMap<String, Object> parseStateResponse(int messageType, byte[] payload) {

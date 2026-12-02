@@ -62,6 +62,9 @@ public class NativeApiConnection {
     // Maps native API key -> entity info for state correlation
     private final ConcurrentHashMap<Integer, EntityInfo> entityByKey = new ConcurrentHashMap<>();
 
+    // Name used to derive object_id for entities without their own name (friendly_name, else device name)
+    private volatile String deviceObjectIdName = "";
+
     private final AtomicLong receivedMessageCount = new AtomicLong(0);
     private final AtomicInteger lastReceivedMessageSize = new AtomicInteger(0);
     private final AtomicLong sentMessageCount = new AtomicLong(0);
@@ -296,6 +299,8 @@ public class NativeApiConnection {
             }
             case MessageTypes.DEVICE_INFO_RESPONSE -> {
                 var deviceInfo = EntityMessageParser.parseDeviceInfo(msg.payload());
+                String friendly = (String) deviceInfo.getOrDefault("friendly_name", "");
+                deviceObjectIdName = friendly.isEmpty() ? (String) deviceInfo.getOrDefault("name", "") : friendly;
                 listener.onConnected(deviceInfo);
                 // Now request entity list
                 sendMessage(MessageTypes.LIST_ENTITIES_REQUEST, new byte[0]);
@@ -318,7 +323,7 @@ public class NativeApiConnection {
     }
 
     private void handleListEntitiesResponse(int messageType, byte[] payload) {
-        var parsed = EntityMessageParser.parseListEntities(messageType, payload);
+        var parsed = EntityMessageParser.parseListEntities(messageType, payload, deviceObjectIdName);
         if (parsed == null) {
             return;
         }
