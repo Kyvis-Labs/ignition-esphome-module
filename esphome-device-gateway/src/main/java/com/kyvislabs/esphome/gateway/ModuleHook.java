@@ -2,7 +2,6 @@ package com.kyvislabs.esphome.gateway;
 
 import com.inductiveautomation.ignition.common.BundleUtil;
 import com.inductiveautomation.ignition.common.licensing.LicenseState;
-import com.inductiveautomation.ignition.gateway.config.migration.IdbMigrationStrategy;
 import com.inductiveautomation.ignition.gateway.model.GatewayContext;
 import com.inductiveautomation.ignition.gateway.opcua.server.api.AbstractDeviceModuleHook;
 import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceExtensionPoint;
@@ -35,12 +34,6 @@ public class ModuleHook extends AbstractDeviceModuleHook {
   @Override
   protected List<DeviceExtensionPoint<?>> getDeviceExtensionPoints() {
     return List.of(new NativeApiDeviceExtensionPoint());
-  }
-
-  @Override
-  public List<IdbMigrationStrategy> getRecordMigrationStrategies() {
-
-    return List.of();
   }
 
   @Override

@@ -1,6 +1,6 @@
 # ESPHome Device Driver
 
-An Ignition 8.3 module that provides a device driver for communicating with [ESPHome](https://esphome.io/) devices via the [Native API](https://esphome.io/components/api.html) binary protocol. Entity states are mapped to OPC UA tags for use in Ignition's Designer, Vision, and Perspective.
+An Ignition 2027.2 module that provides a device driver for communicating with [ESPHome](https://esphome.io/) devices via the [Native API](https://esphome.io/components/api.html) binary protocol.  Entity states are mapped to OPC UA tags for use in Ignition's Designer, Vision, and Perspective.  For Ignition 8.3, use the `ignition-8.3` branch.
 
 ## Features
 
@@ -71,7 +71,7 @@ An Ignition 8.3 module that provides a device driver for communicating with [ESP
 
 ## Configuration
 
-1. Install the module on your Ignition 8.3 gateway
+1. Install the module on your Ignition 2027.2 gateway
 2. Navigate to **Connections > Devices > Connections**
 3. Create a new **ESPHome Device (Native API)** device
 4. Set the **Host** to your ESPHome device's IP address (e.g., `192.168.1.100`)
@@ -90,14 +90,14 @@ The driver supports the Noise encryption protocol used by ESPHome's Native API. 
    ```
 2. Copy the same base64-encoded key into the **Encryption Key** field in the device configuration
 
-The encryption uses `Noise_NNpsk0_25519_ChaChaPoly_SHA256` with JDK 17 built-in crypto (X25519, ChaCha20-Poly1305, SHA-256) — no external dependencies required.
+The encryption uses `Noise_NNpsk0_25519_ChaChaPoly_SHA256` with JDK 25 built-in crypto (X25519, ChaCha20-Poly1305, SHA-256), with no external dependencies required.
 
 When encryption is not configured, the driver communicates in plaintext.
 
 ## Requirements
 
-- Ignition 8.3
-- Java 17+
+- Ignition 2027.2 (for Ignition 8.3, see the `ignition-8.3` branch)
+- Java 25
 - ESPHome device with the [Native API](https://esphome.io/components/api.html) component enabled
 
 ## Building
@@ -112,7 +112,7 @@ To build a signed module locally, run `scripts/build.sh`.  It looks for `module-
 
 ## Releasing
 
-Pushing a version tag (for example `v8.3.5` or `v8.3.5-beta1`) triggers `.github/workflows/release.yml`, which runs tests, builds and signs the `.modl`, generates `SHA256SUMS`, and publishes a GitHub release.  The workflow expects two secrets in the repository's `release` environment:
+Pushing a version tag (for example `v2027.2.0` or `v2027.2.0-beta1`) triggers `.github/workflows/release.yml`, which runs tests, builds and signs the `.modl`, generates `SHA256SUMS`, and publishes a GitHub release.  The workflow expects two secrets in the repository's `release` environment:
 
 - `ESPHOME_SIGNING_PFX_BASE64`: base64-encoded PKCS12 keystore containing the `kyvis-module-signing` alias
 - `ESPHOME_SIGNING_PASSWORD`: keystore and key password

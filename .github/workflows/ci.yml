@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: ["main", "ignition-8.3"]
+    branches: ["main"]
   pull_request:
-    branches: ["main", "ignition-8.3"]
+    branches: ["main"]
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "25"
           cache: maven
 
       - name: Build and test

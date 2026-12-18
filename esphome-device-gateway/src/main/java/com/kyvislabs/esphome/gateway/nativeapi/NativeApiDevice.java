@@ -12,11 +12,8 @@ import org.eclipse.milo.opcua.sdk.core.AccessLevel;
 import org.eclipse.milo.opcua.sdk.core.Reference;
 import org.eclipse.milo.opcua.sdk.server.AddressSpace;
 import org.eclipse.milo.opcua.sdk.server.ManagedAddressSpaceWithLifecycle;
-import org.eclipse.milo.opcua.sdk.server.items.DataItem;
-import org.eclipse.milo.opcua.sdk.server.items.MonitoredItem;
 import org.eclipse.milo.opcua.sdk.server.nodes.UaFolderNode;
 import org.eclipse.milo.opcua.sdk.server.nodes.UaVariableNode;
-import org.eclipse.milo.opcua.sdk.server.util.SubscriptionModel;
 import org.eclipse.milo.opcua.stack.core.NodeIds;
 import org.eclipse.milo.opcua.stack.core.OpcUaDataType;
 import org.eclipse.milo.opcua.stack.core.StatusCodes;
@@ -62,7 +59,6 @@ public class NativeApiDevice extends ManagedAddressSpaceWithLifecycle implements
             Map.entry("OPEN", 2)
     );
 
-    private final SubscriptionModel subscriptionModel;
     private final DeviceContext context;
     private final NativeApiDeviceConfig config;
 
@@ -94,9 +90,6 @@ public class NativeApiDevice extends ManagedAddressSpaceWithLifecycle implements
         this.context = context;
         this.config = config;
 
-        subscriptionModel = new SubscriptionModel(context.getServer(), this);
-
-        getLifecycleManager().addLifecycle(subscriptionModel);
         getLifecycleManager().addStartupTask(this::onStartup);
         getLifecycleManager().addShutdownTask(this::onShutdown);
     }
@@ -687,27 +680,5 @@ public class NativeApiDevice extends ManagedAddressSpaceWithLifecycle implements
             throw new IllegalArgumentException("Unknown " + label + ": " + value);
         }
         return ordinal;
-    }
-
-    // ---- Subscription model delegation ----
-
-    @Override
-    public void onDataItemsCreated(List<DataItem> dataItems) {
-        subscriptionModel.onDataItemsCreated(dataItems);
-    }
-
-    @Override
-    public void onDataItemsModified(List<DataItem> dataItems) {
-        subscriptionModel.onDataItemsModified(dataItems);
-    }
-
-    @Override
-    public void onDataItemsDeleted(List<DataItem> dataItems) {
-        subscriptionModel.onDataItemsDeleted(dataItems);
-    }
-
-    @Override
-    public void onMonitoringModeChanged(List<MonitoredItem> monitoredItems) {
-        subscriptionModel.onMonitoringModeChanged(monitoredItems);
     }
 }

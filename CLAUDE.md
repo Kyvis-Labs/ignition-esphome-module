@@ -6,13 +6,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 mvn package                # Build everything; produces .modl at esphome-device-build/target/ESP-Home-device-driver-unsigned.modl
+scripts/build.sh           # Build unsigned + signed .modl (when signing key is present in SIGNING_DIR or ~/data/kyvis)
 mvn test                   # Run all tests
 mvn test -pl esphome-device-gateway                              # Tests in gateway module only
 mvn test -pl esphome-device-gateway -Dtest=MessageFramerTest     # Single test class
 mvn test -pl esphome-device-gateway -Dtest=MessageFramerTest#roundTrip_simplePayload  # Single test method
 ```
 
-Java 17+, Ignition SDK 8.3.4, JUnit 5. Tests are in `esphome-device-gateway/src/test/`.
+Java 25, Ignition SDK 2027.2.0-beta4, JUnit 5.  Tests are in `esphome-device-gateway/src/test/`.  The Ignition 8.3 version (Java 17, SDK 8.3.4) lives on the `ignition-8.3` branch.
 
 ## Architecture
 
@@ -35,7 +36,7 @@ This is an Ignition module that provides an OPC UA device driver for ESPHome dev
 
 ### Noise encryption layer (`nativeapi/noise/`)
 
-Optional Noise_NNpsk0_25519_ChaChaPoly_SHA256 encryption using a base64-encoded 32-byte pre-shared key from the device config. When enabled, all frames use `0x01` preamble with 2-byte big-endian length (vs plaintext `0x00` with varint length). Uses JDK 17 built-in crypto (X25519, ChaCha20-Poly1305, SHA-256, HMAC-SHA256) — no external dependencies.
+Optional Noise_NNpsk0_25519_ChaChaPoly_SHA256 encryption using a base64-encoded 32-byte pre-shared key from the device config.  When enabled, all frames use `0x01` preamble with 2-byte big-endian length (vs plaintext `0x00` with varint length).  Uses JDK 25 built-in crypto (X25519, ChaCha20-Poly1305, SHA-256, HMAC-SHA256), with no external dependencies.
 
 - `NoiseState` — Noise NNpsk0 handshake state machine and transport encryption. I/O-free; operates on byte arrays.
 - `NoiseFrameHelper` — encrypted frame wire protocol, handshake over socket, read/write encrypted `RawMessage`s.

@@ -1,4 +1,4 @@
-# Pushing a tag like v8.3.5 (on ignition-8.3) builds the module, signs it, and publishes a GitHub release.
+# Pushing a tag like v2027.2.0 or v2027.2.0-beta1 builds the module, signs it, and publishes a GitHub release.
 name: Release
 
 on:
@@ -23,7 +23,7 @@ jobs:
             echo "VERSION=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
             echo "TAG_SUFFIX=${BASH_REMATCH[3]}" >> "$GITHUB_ENV"
           else
-            echo "::error::tag must look like v1.2.3 or v8.3.4-beta1"
+            echo "::error::tag must look like v2027.2.0 or v2027.2.0-beta1"
             exit 1
           fi
 
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "25"
           cache: maven
 
       # Before the key exists on this runner, so nothing the build pulls in ever sees it.
