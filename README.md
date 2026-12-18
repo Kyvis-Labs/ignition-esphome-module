@@ -106,4 +106,13 @@ When encryption is not configured, the driver communicates in plaintext.
 mvn package
 ```
 
-The built module `.modl` file will be located in `esphome-device-build/target/`.
+The unsigned `.modl` file is written to `esphome-device-build/target/ESP-Home-device-driver-unsigned.modl`.
+
+To build a signed module locally, run `scripts/build.sh`.  It looks for `module-signing.pfx`, `module-signing.crt`, and `module-signing.password` in `SIGNING_DIR` (defaults to `$HOME/data/kyvis`), and falls back to an unsigned build if the key is absent.
+
+## Releasing
+
+Pushing a version tag (for example `v8.3.5` or `v8.3.5-beta1`) triggers `.github/workflows/release.yml`, which runs tests, builds and signs the `.modl`, generates `SHA256SUMS`, and publishes a GitHub release.  The workflow expects two secrets in the repository's `release` environment:
+
+- `ESPHOME_SIGNING_PFX_BASE64`: base64-encoded PKCS12 keystore containing the `kyvis-module-signing` alias
+- `ESPHOME_SIGNING_PASSWORD`: keystore and key password
