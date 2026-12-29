@@ -204,9 +204,15 @@ public class EntityMessageParser {
                 case 8 -> result.put("project_name", reader.readString());
                 case 9 -> result.put("project_version", reader.readString());
                 case 10 -> result.put("webserver_port", reader.readInt32());
+                case 11 -> result.put("legacy_bluetooth_proxy_version", reader.readInt32());
                 case 12 -> result.put("manufacturer", reader.readString());
                 case 13 -> result.put("friendly_name", reader.readString());
-                case 15 -> result.put("suggested_area", reader.readString());
+                case 14 -> result.put("legacy_voice_assistant_version", reader.readInt32());
+                case 15 -> result.put("bluetooth_proxy_feature_flags", reader.readInt32());
+                case 16 -> result.put("suggested_area", reader.readString());
+                case 17 -> result.put("voice_assistant_feature_flags", reader.readInt32());
+                case 18 -> result.put("bluetooth_mac_address", reader.readString());
+                case 19 -> result.put("api_encryption_supported", reader.readBool());
                 default -> reader.skipField(wireType);
             }
         }

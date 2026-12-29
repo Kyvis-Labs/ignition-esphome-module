@@ -102,6 +102,30 @@ class EntityMessageParserTest {
     }
 
     @Test
+    void parseDeviceInfo_bluetoothProxyAndSuggestedArea() {
+        var writer = new ProtobufWriter();
+        writer.writeStringField(2, "s1-pro-multi-sense-ae22f0");
+        writer.writeStringField(4, "2026.12.2");
+        writer.writeStringField(12, "Espressif");
+        writer.writeStringField(13, "S1 Pro Multi Sense ae22f0");
+        writer.writeVarIntField(15, 97);                     // bluetooth_proxy_feature_flags (uint32)
+        writer.writeStringField(16, "Office");               // suggested_area (string)
+        writer.writeStringField(18, "CC:BA:97:AE:22:F2");    // bluetooth_mac_address (string)
+        writer.writeBoolField(19, true);                     // api_encryption_supported
+
+        HashMap<String, Object> result = EntityMessageParser.parseDeviceInfo(writer.toByteArray());
+
+        assertEquals("s1-pro-multi-sense-ae22f0", result.get("name"));
+        assertEquals("2026.12.2", result.get("esphome_version"));
+        assertEquals("Espressif", result.get("manufacturer"));
+        assertEquals("S1 Pro Multi Sense ae22f0", result.get("friendly_name"));
+        assertEquals(97, result.get("bluetooth_proxy_feature_flags"));
+        assertEquals("Office", result.get("suggested_area"));
+        assertEquals("CC:BA:97:AE:22:F2", result.get("bluetooth_mac_address"));
+        assertEquals(true, result.get("api_encryption_supported"));
+    }
+
+    @Test
     void parseDeviceInfo_emptyPayload() {
         HashMap<String, Object> result = EntityMessageParser.parseDeviceInfo(new byte[0]);
         assertNotNull(result);
